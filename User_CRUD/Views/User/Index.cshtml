@@ -1,0 +1,105 @@
+﻿@model TableViewModel<User_CRUD.Models.User>
+
+<h2>User List</h2>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Create New User</a>
+</p>
+
+<div class="row mb-3">
+    <div class="col-md-4">
+        <label class="form-label font-weight-bold">Search Database</label>
+        <input type="text"
+               id="searchBox"
+               class="form-control"
+               placeholder="Search name, email, phone..."
+               value="@Model.TableFilterViewModel.SearchQuery" />
+    </div>
+
+    <div class="col-md-2">
+        <label class="form-label font-weight-bold font-italic">Page Size</label>
+        <select id="pageSize" class="form-control">
+            <option value="5" selected="@(Model.TableFilterViewModel.PageSize == 5)">5 rows</option>
+            <option value="8" selected="@(Model.TableFilterViewModel.PageSize == 8)">8 rows</option>
+            <option value="10" selected="@(Model.TableFilterViewModel.PageSize == 10)">10 rows</option>
+            <option value="20" selected="@(Model.TableFilterViewModel.PageSize == 20)">20 rows</option>
+        </select>
+    </div>
+</div>
+
+<hr />
+
+<div id="userTableContainer">
+    @Html.Partial("_UserTable", Model)
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    // State Tracking variables to maintain persistence over your state mutations
+    var currentSortColumnIndex = @Model.TableFilterViewModel.OrderByAttributeIndex;
+    var currentSortDirectionDescending = @(Model.TableFilterViewModel.OrderByDescending ? "true" : "false");
+
+    function sortTable(columnIndex, columnName) {
+        // Toggle sort ordering if clicking the same column twice
+        if (currentSortColumnIndex === columnIndex) {
+            currentSortDirectionDescending = !currentSortDirectionDescending;
+        } else {
+            currentSortColumnIndex = columnIndex;
+            currentSortDirectionDescending = false; // Default to ascending on fresh selection
+        }
+
+        loadPage(1, columnName, currentSortDirectionDescending, currentSortColumnIndex);
+    }
+
+    function initDataTable() {
+        if ($.fn.DataTable.isDataTable('#userGrid')) {
+            $('#userGrid').DataTable().destroy();
+        }
+
+        // Initialize DataTables purely for the styling UI indicators and sorting arrows
+        $('#userGrid').DataTable({
+            paging: false,
+            searching: false,
+            ordering: true,
+            info: false,
+            order: [[currentSortColumnIndex, currentSortDirectionDescending ? "desc" : "asc"]],
+            columnDefs: [
+                { orderable: false, targets: 5 } // Disables action buttons column headers
+            ]
+        });
+    }
+
+    function loadPage(page = 1, sortOrder = "", orderByDescending = false, orderByAttributeIndex = 0) {
+        var data = {
+            page: page,
+            pageSize: $('#pageSize').val(),
+            searchQuery: $('#searchBox').val(),
+            sortOrder: sortOrder,
+            orderByDescending: orderByDescending,
+            orderByAttributeIndex: orderByAttributeIndex
+        };
+
+        $.ajax({
+            url: '/User/UserTableRow',
+            type: 'GET',
+            data: data,
+            success: function (result) {
+                // Swap the inner template table inside the workspace DOM layout
+                $('#userTableContainer').html(result);
+                initDataTable();
+            }
+        });
+    }
+
+    // SEARCH INPUT CHANGE LISTENERS
+    $('#searchBox').on('keyup', function () {
+        loadPage(1, "", currentSortDirectionDescending, currentSortColumnIndex);
+    });
+
+    // PAGE SIZE SELECTION CHANGE LISTENERS
+    $('#pageSize').on('change', function () {
+        loadPage(1, "", currentSortDirectionDescending, currentSortColumnIndex);
+    });
+
+</script>

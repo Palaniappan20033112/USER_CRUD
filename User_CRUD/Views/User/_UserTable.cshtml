@@ -1,0 +1,75 @@
+﻿@model TableViewModel<User_CRUD.Models.User>
+
+<table id="userGrid" class="table table-bordered table-striped custom-grid-target">
+    <thead>
+        <tr>
+            <th onclick="sortTable(0, 'Name')" style="cursor: pointer;">Name</th>
+            <th onclick="sortTable(1, 'Email')" style="cursor: pointer;">Email</th>
+            <th onclick="sortTable(2, 'Phone')" style="cursor: pointer;">Phone</th>
+            <th onclick="sortTable(3, 'Address')" style="cursor: pointer;">Address</th>
+            <th onclick="sortTable(4, 'Gender')" style="cursor: pointer;">Gender</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @if (Model.Entity != null && Model.Entity.Any())
+        {
+            foreach (var item in Model.Entity)
+            {
+                <tr>
+                    <td>@item.Name</td>
+                    <td>@item.Email</td>
+                    <td>@item.Phone</td>
+                    <td>@item.Address</td>
+                    <td>@item.Gender</td>
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Details</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No matching records found.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <div>
+        <span class="text-muted small">
+            @if (Model.Entity != null && Model.Entity.Any())
+            {
+                // Calculate the starting row index of the current page view window
+                int startRecord = ((Model.TableFilterViewModel.CurrentPage - 1) * Model.TableFilterViewModel.PageSize) + 1;
+                
+                // Calculate the ending row index of the current page view window
+                int endRecord = startRecord + Model.Entity.Count - 1;
+
+                <span>Showing <strong>@startRecord</strong> to <strong>@endRecord</strong> of <strong>@Model.TableFilterViewModel.TotalEntities</strong> entries</span>
+            }
+            else
+            {
+                <span>Showing 0 to 0 of 0 entries</span>
+            }
+            
+            <span class="ms-2 text-secondary font-italic">(Page @Model.TableFilterViewModel.CurrentPage of @Model.TotalPages)</span>
+        </span>
+    </div>
+    
+    <div>
+        @for (int i = 1; i <= Model.TotalPages; i++)
+        {
+            <button type="button"
+                    class="btn btn-sm mx-1 @(i == Model.TableFilterViewModel.CurrentPage ? "btn-primary shadow-sm" : "btn-light border")"
+                    onclick="loadPage(@i, '@Model.TableFilterViewModel.OrderByAttribute', @(Model.TableFilterViewModel.OrderByDescending ? "true" : "false"), @Model.TableFilterViewModel.OrderByAttributeIndex)">
+                @i
+            </button>
+        }
+    </div>
+</div>
